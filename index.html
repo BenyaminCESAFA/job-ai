@@ -39,7 +39,7 @@ h1 .ai{color:var(--accent)}
 .platform .desc{color:var(--muted);font-size:12px;margin-top:3px;line-height:1.6}
 nav{position:fixed;bottom:0;left:0;right:0;background:rgba(13,17,27,.92);backdrop-filter:blur(14px);border-top:1px solid var(--border);display:flex;justify-content:center;z-index:10}
 nav .inner{display:flex;width:100%;max-width:520px}
-nav button{flex:1;background:none;border:none;color:var(--muted);font-family:inherit;font-size:11.5px;padding:10px 2px calc(10px + env(safe-area-inset-bottom));cursor:pointer}
+nav button{flex:1;min-width:0;background:none;border:none;color:var(--muted);font-family:inherit;font-size:11.5px;padding:10px 2px calc(10px + env(safe-area-inset-bottom));cursor:pointer}
 nav button .ic{display:block;font-size:20px;margin-bottom:3px}
 nav button.active{color:var(--text);font-weight:700}
 .updated{color:var(--muted);font-size:11px;text-align:center;margin-top:18px}
@@ -61,7 +61,15 @@ nav button.active{color:var(--text);font-weight:700}
   <div class="stat"><b id="st-crm">۰</b><span>📊 CRM</span></div>
 </div>
 
-<section class="section active" id="sec-hot">
+<section class="section active" id="sec-activity">
+  <h2>⚡ فعالیت من — چه کارا کردم</h2>
+  <div id="activity-summary"></div>
+  <h2 style="margin-top:18px">📤 اپلای‌های YTJobs</h2>
+  <div id="list-activity-ytjobs"></div>
+  <h2 style="margin-top:18px">🐦 پیام‌های X</h2>
+  <div id="list-activity-x"></div>
+</section>
+<section class="section" id="sec-hot">
   <h2>🔥 لیدهای داغ</h2>
   <div id="list-hot"></div>
 </section>
@@ -85,7 +93,8 @@ nav button.active{color:var(--text);font-weight:700}
 <div class="updated" id="updated"></div>
 
 <nav><div class="inner">
-  <button class="active" data-sec="hot"><span class="ic">🔥</span>داغ</button>
+  <button class="active" data-sec="activity"><span class="ic">⚡</span>فعالیت</button>
+  <button data-sec="hot"><span class="ic">🔥</span>داغ</button>
   <button data-sec="opp"><span class="ic">📥</span>فرصت‌ها</button>
   <button data-sec="test"><span class="ic">🧪</span>تست‌ها</button>
   <button data-sec="crm"><span class="ic">📊</span>CRM</button>
@@ -155,6 +164,21 @@ async function loadAppData() {
   document.getElementById('list-crm').innerHTML = crm.length
     ? crm.map(simpleCard).join('')
     : emptyBox('📊', 'هنوز لیدی وارد پیگیری نشده.<br>اپلای، جواب، تست و فالوآپ ۲۴/۴۸ ساعته اینجا ثبت می‌شه.');
+  const act = data.activity || {ytjobs:[],x:[],caps:{},last_scans:{},counts:{}};
+  const c = act.counts || {}, caps = act.caps || {}, scans = act.last_scans || {};
+  const scanFa = k => scans[k] ? new Date(scans[k]).toLocaleString('fa-IR') : '—';
+  document.getElementById('activity-summary').innerHTML = `<div class="card">
+    <div class="meta">📤 YTJobs: <b>${faNum(c.ytjobs_applied)}</b> اپلای‌شده · <b>${faNum(c.ytjobs_queued)}</b> در صف · سقف امروز ${faNum((caps.ytjobs||{}).used_today)}/${faNum((caps.ytjobs||{}).cap)}</div>
+    <div class="meta">🐦 X: <b>${faNum(c.x_sent)}</b> پیام‌رفته · <b>${faNum(c.x_queued)}</b> در صف · سقف امروز ${faNum((caps.x||{}).used_today)}/${faNum((caps.x||{}).cap)}</div>
+    <div class="meta">🕐 آخرین اسکن YTJobs: ${esc(scanFa('ytjobs'))}<br>🕐 آخرین اسکن X: ${esc(scanFa('x'))}</div>
+    <div class="meta">🔔 تلگرام فقط برای جواب کارفرماست؛ بقیه‌ی کارها همین‌جا ثبت می‌شه.</div></div>`;
+  const actCard = a => `<div class="card"><div class="title">${esc(a.employer || '')} — ${esc(a.title || '')}</div>
+    <div class="meta"><span class="chip${a.status==='applied'||a.status==='sent' ? ' ok' : ''}">${esc(a.status_fa || a.status || '')}</span>${a.route ? `<span class="chip">${esc(a.route)}</span>` : ''}${a.budget ? `<span class="chip">${esc(a.budget)}</span>` : ''}</div>
+    <div class="meta">${a.time ? esc(new Date(a.time).toLocaleString('fa-IR')) : ''}${a.url ? ` · <a href="${esc(a.url)}" style="color:var(--accent)">مشاهده</a>` : ''}</div></div>`;
+  document.getElementById('list-activity-ytjobs').innerHTML = (act.ytjobs||[]).length
+    ? act.ytjobs.map(actCard).join('') : emptyBox('📤','هنوز اپلایی ثبت نشده.');
+  document.getElementById('list-activity-x').innerHTML = (act.x||[]).length
+    ? act.x.map(actCard).join('') : emptyBox('🐦','هنوز پیامی ثبت نشده.');
   document.getElementById('list-platforms').innerHTML = platforms.map(p => `
     <div class="card platform"><div><div class="name">${esc(p.name)}</div>
     <div class="desc">${esc(p.desc || '')}</div></div>
